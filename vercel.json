@@ -10,7 +10,7 @@
     },
     {
       "path": "/api/sync/auto",
-      "schedule": "0 * * * *"
+      "schedule": "0 8 * * *"
     }
   ]
 }

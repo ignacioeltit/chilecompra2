@@ -55,12 +55,12 @@ export async function GET(req: NextRequest) {
 
   // ── Buscar licitaciones nuevas de las últimas 2 horas ────────
   const ahora = new Date()
-  const hace2h = new Date(ahora.getTime() - 2 * 60 * 60 * 1000)
+  const hace48h = new Date(ahora.getTime() - 48 * 60 * 60 * 1000)
   const fmt = (d: Date) => d.toISOString().slice(0, 10)
 
   const [cotItems, licItems] = await Promise.all([
     MP_API_KEY
-      ? fetchCOT(fmt(hace2h), fmt(ahora), REGIONES, MP_API_KEY).catch(() => [] as ItemSync[])
+      ? fetchCOT(fmt(hace48h), fmt(ahora), REGIONES, MP_API_KEY).catch(() => [] as ItemSync[])
       : Promise.resolve([] as ItemSync[]),
     MP_TICKET
       ? fetchLicitaciones(MP_TICKET, REGIONES).catch(() => [] as ItemSync[])
