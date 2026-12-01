@@ -103,7 +103,17 @@ export async function GET(req: NextRequest) {
     .eq('org_id', orgId)
     .not('estado', 'in', `(${ESTADOS_EXCLUIDOS.map(e => `"${e}"`).join(',')})`)
 
-  const keywords = buildKeywordProfile((licsActivas ?? []).map((r: { nombre: string }) => r.nombre))
+  // Keywords fijas del rubro (nunca se contaminan con ruido de la DB)
+  const KEYWORDS_RUBRO = new Set([
+    'mantencion', 'mantenimiento', 'reparacion', 'vehiculo', 'camioneta',
+    'ambulancia', 'aceite', 'frenos', 'embrague', 'direccion', 'neumatico',
+    'neumaticos', 'adblue', 'dpf', 'taller', 'mecanico', 'km', 'preventiva',
+    'correctiva', 'ford', 'toyota', 'nissan', 'maxus', 'peugeot', 'mazda',
+    'dmax', 'refrigerante', 'cremallera', 'sensor', 'foco', 'focos',
+  ])
+  // Perfil dinámico de las licitaciones activas (complementa las fijas)
+  const profileDinamico = buildKeywordProfile((licsActivas ?? []).map((r: { nombre: string }) => r.nombre))
+  const keywords = new Set([...KEYWORDS_RUBRO, ...profileDinamico])
   console.log(`[auto-sync] Keywords (${keywords.size}):`, [...keywords].join(', '))
 
   // ── Buscar licitaciones nuevas de las últimas 48h ─────────────
