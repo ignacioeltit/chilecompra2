@@ -105,11 +105,17 @@ export async function GET(req: NextRequest) {
 
   // Keywords fijas del rubro (nunca se contaminan con ruido de la DB)
   const KEYWORDS_RUBRO = new Set([
-    'mantencion', 'mantenimiento', 'reparacion', 'vehiculo', 'camioneta',
-    'ambulancia', 'aceite', 'frenos', 'embrague', 'direccion', 'neumatico',
-    'neumaticos', 'adblue', 'dpf', 'taller', 'mecanico', 'km', 'preventiva',
-    'correctiva', 'ford', 'toyota', 'nissan', 'maxus', 'peugeot', 'mazda',
-    'dmax', 'refrigerante', 'cremallera', 'sensor', 'foco', 'focos',
+    'mantencion', 'mantenimiento', 'reparacion', 'vehiculo', 'camioneta', 'camion',
+    'ambulancia', 'aceite', 'frenos', 'embrague', 'direccion', 'neumatico', 'neumaticos',
+    'adblue', 'dpf', 'taller', 'mecanico', 'preventiva', 'correctiva',
+    'ford', 'toyota', 'nissan', 'maxus', 'peugeot', 'mazda', 'dmax', 'iveco',
+    'refrigerante', 'cremallera', 'sensor', 'foco', 'focos', 'revision', 'cambio',
+    'motor', 'transmision', 'suspension', 'bateria', 'alternador',
+    'repuesto', 'repuestos', 'cruceta', 'rodamiento', 'rodamientos',
+    'neblinero', 'neblineros', 'filtro', 'filtros', 'correa', 'bujia', 'bujias',
+    'amortiguador', 'amortiguadores', 'bomba', 'radiador', 'termostato',
+    'pastilla', 'pastillas', 'disco', 'discos', 'fluido', 'liquido',
+    'diferencial', 'minibus', 'furgon', 'maquinaria',
   ])
   // Perfil dinámico de las licitaciones activas (complementa las fijas)
   const profileDinamico = buildKeywordProfile((licsActivas ?? []).map((r: { nombre: string }) => r.nombre))
