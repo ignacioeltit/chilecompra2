@@ -83,7 +83,7 @@ export async function GET(req: NextRequest) {
     .in('codigo_chilecompra', codigos)
   const yaExisten = new Set((existentes ?? []).map((r: { codigo_chilecompra: string }) => r.codigo_chilecompra))
 
-  const nuevas = relevantes.filter(r => !yaExisten.has(r.codigo))
+  const nuevas = relevantes.filter(r => !yaExisten.has(r.codigo) && r.fecha_cierre !== null)
   console.log(`[auto-sync] Nuevas a importar: ${nuevas.length}`)
 
   if (nuevas.length === 0) {
