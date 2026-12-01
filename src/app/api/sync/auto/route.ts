@@ -3,6 +3,8 @@ import { createClient as createServerClient } from '@/lib/supabase/server'
 import { createClient as createServiceClient } from '@supabase/supabase-js'
 import { fetchCOT, fetchLicitaciones, type ItemSync } from '@/lib/mp-api'
 
+export const maxDuration = 60
+
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type SbClient = any
 
