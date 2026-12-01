@@ -9,6 +9,47 @@ export const maxDuration = 60
 type SbClient = any
 
 const REGIONES = ['16'] // Solo Región del Ñuble
+const STOPWORDS = new Set([
+  'de', 'del', 'la', 'las', 'los', 'el', 'en', 'con', 'para', 'por',
+  'un', 'una', 'y', 'e', 'o', 'a', 'se', 'que', 'lo', 'al',
+  'servicio', 'servicios', 'contrato', 'provision', 'provisión',
+  'adquisicion', 'adquisición', 'suministro', 'compra', 'ágil',
+])
+const ESTADOS_EXCLUIDOS = ['no_participe', 'cancelada']
+
+function buildKeywordProfile(nombres: string[]): Set<string> {
+  const freq: Record<string, number> = {}
+  for (const nombre of nombres) {
+    const words = nombre
+      .toLowerCase()
+      .normalize('NFD').replace(/[̀-ͯ]/g, '')
+      .replace(/[^a-z0-9\s]/g, ' ')
+      .split(/\s+/)
+      .filter(w => w.length >= 4 && !STOPWORDS.has(w))
+    for (const w of words) {
+      freq[w] = (freq[w] ?? 0) + 1
+    }
+  }
+  return new Set(
+    Object.entries(freq)
+      .filter(([, count]) => count >= 2)
+      .sort(([, a], [, b]) => b - a)
+      .slice(0, 20)
+      .map(([w]) => w)
+  )
+}
+
+function matchesProfile(nombre: string, keywords: Set<string>): boolean {
+  if (keywords.size === 0) return true
+  const normalized = nombre
+    .toLowerCase()
+    .normalize('NFD').replace(/[̀-ͯ]/g, '')
+    .replace(/[^a-z0-9\s]/g, ' ')
+  for (const kw of keywords) {
+    if (normalized.includes(kw)) return true
+  }
+  return false
+}
 
 export async function GET(req: NextRequest) {
   // ── Autenticación: CRON_SECRET o sesión admin ────────────────
@@ -55,7 +96,17 @@ export async function GET(req: NextRequest) {
   const MP_API_KEY = process.env.MP_BUSCADOR_API_KEY ?? ''
   const MP_TICKET  = process.env.MP_TICKET ?? ''
 
-  // ── Buscar licitaciones nuevas de las últimas 2 horas ────────
+  // ── Construir perfil de keywords desde licitaciones activas ──
+  const { data: licsActivas } = await supabase
+    .from('licitaciones')
+    .select('nombre')
+    .eq('org_id', orgId)
+    .not('estado', 'in', `(${ESTADOS_EXCLUIDOS.map(e => `"${e}"`).join(',')})`)
+
+  const keywords = buildKeywordProfile((licsActivas ?? []).map((r: { nombre: string }) => r.nombre))
+  console.log(`[auto-sync] Keywords (${keywords.size}):`, [...keywords].join(', '))
+
+  // ── Buscar licitaciones nuevas de las últimas 48h ─────────────
   const ahora = new Date()
   const hace48h = new Date(ahora.getTime() - 48 * 60 * 60 * 1000)
   const fmt = (d: Date) => d.toISOString().slice(0, 10)
@@ -69,15 +120,18 @@ export async function GET(req: NextRequest) {
       : Promise.resolve([] as ItemSync[]),
   ])
 
-  const relevantes = [...cotItems, ...licItems]
-  console.log(`[auto-sync] Candidatos región 16: ${relevantes.length}`)
+  const candidatos = [...cotItems, ...licItems]
+  console.log(`[auto-sync] Candidatos región 16: ${candidatos.length}`)
+
+  const relevantes = candidatos.filter(item => matchesProfile(item.nombre, keywords))
+  console.log(`[auto-sync] Relevantes tras filtro: ${relevantes.length}`)
 
   if (relevantes.length === 0) {
-    return NextResponse.json({ importadas: 0, candidatos: 0 })
+    return NextResponse.json({ importadas: 0, candidatos: candidatos.length, keywords: keywords.size })
   }
 
   // ── Excluir ya importadas ─────────────────────────────────────
-  const codigos = relevantes.map(r => r.codigo)
+  const codigos = relevantes.map((r: ItemSync) => r.codigo)
   const { data: existentes } = await supabase
     .from('licitaciones')
     .select('codigo_chilecompra')
@@ -89,7 +143,7 @@ export async function GET(req: NextRequest) {
   console.log(`[auto-sync] Nuevas a importar: ${nuevas.length}`)
 
   if (nuevas.length === 0) {
-    return NextResponse.json({ importadas: 0, candidatos: relevantes.length })
+    return NextResponse.json({ importadas: 0, candidatos: candidatos.length, relevantes: relevantes.length, keywords: keywords.size })
   }
 
   // ── Importar ──────────────────────────────────────────────────
@@ -122,7 +176,9 @@ export async function GET(req: NextRequest) {
   console.log(`[auto-sync] Importadas: ${inserted?.length ?? 0}`)
   return NextResponse.json({
     importadas: inserted?.length ?? 0,
-    candidatos: relevantes.length,
+    candidatos: candidatos.length,
+    relevantes: relevantes.length,
+    keywords: keywords.size,
     codigos: (inserted ?? []).map((r: { codigo_chilecompra: string }) => r.codigo_chilecompra),
   })
 }
