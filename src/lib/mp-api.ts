@@ -64,9 +64,11 @@ export async function fetchCOT(
   dateTo: string,
   regiones: string[],
   apiKey: string,
+  maxPages = 3,
 ): Promise<ItemSync[]> {
   const tokenRes = await fetch(MP_AUTH_URL, {
     headers: { 'Accept': 'application/json', 'Origin': 'https://buscador.mercadopublico.cl' },
+    signal: AbortSignal.timeout(15000),
     next: { revalidate: 0 },
   })
   const token = (await tokenRes.json()).payload.access_token
@@ -86,6 +88,7 @@ export async function fetchCOT(
           'Accept': 'application/json',
           'Origin': 'https://buscador.mercadopublico.cl',
         },
+        signal: AbortSignal.timeout(20000),
         next: { revalidate: 0 },
       })
       const json = await res.json()
@@ -94,7 +97,7 @@ export async function fetchCOT(
 
     const primera = await fetchPag(1)
     let todas = [...primera.resultados]
-    for (let p = 2; p <= Math.min(primera.pageCount, 10); p++) {
+    for (let p = 2; p <= Math.min(primera.pageCount, maxPages); p++) {
       todas = todas.concat((await fetchPag(p)).resultados)
     }
 
