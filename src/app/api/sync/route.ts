@@ -308,7 +308,7 @@ export async function GET(req: NextRequest) {
       ?? new Date(Date.now() + 86400000).toLocaleDateString('en-CA', { timeZone: 'America/Santiago' })
     const incluirAnteriores = url.searchParams.get('incluir_anteriores') === 'true'
     const regionesParam = url.searchParams.get('regiones')
-    const regiones = regionesParam ? regionesParam.split(',').filter(Boolean) : REGIONES_DEFAULT
+    const regiones = regionesParam ? regionesParam.split(',').filter(Boolean) : TODAS_REGIONES
 
     // Leer marcas de tiempo separadas para COT y LE/LP
     let ultimaPublicacionCOT: Date | null = null

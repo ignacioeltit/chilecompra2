@@ -110,7 +110,7 @@ export default function SincronizarPage() {
     setImportResult(null)
 
     try {
-      const params = new URLSearchParams({ date_from: from, date_to: to, regiones: [...regionesSeleccionadas].join(',') })
+      const params = new URLSearchParams({ date_from: from, date_to: to })
       if (conAnteriores) params.set('incluir_anteriores', 'true')
       const res = await fetch(`/api/sync?${params}`)
       const json = await res.json()
