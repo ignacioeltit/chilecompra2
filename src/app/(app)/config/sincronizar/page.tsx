@@ -69,7 +69,8 @@ export default function SincronizarPage() {
   const TODAS_LAS_REGIONES = new Set(REGIONES_MP.map(r => r.codigo))
   const [regionesSeleccionadas, setRegionesSeleccionadas] = useState<Set<string>>(() => {
     if (typeof window === 'undefined') return TODAS_LAS_REGIONES
-    const saved = localStorage.getItem('sync_regiones')
+    // v2: clave nueva para que usuarios con solo '16' guardado empiecen con todas las regiones
+    const saved = localStorage.getItem('sync_regiones_v2')
     return saved ? new Set(JSON.parse(saved)) : TODAS_LAS_REGIONES
   })
   const [incluirAnteriores, setIncluirAnteriores] = useState(false)
@@ -96,7 +97,7 @@ export default function SincronizarPage() {
       } else {
         next.add(codigo)
       }
-      localStorage.setItem('sync_regiones', JSON.stringify([...next]))
+      localStorage.setItem('sync_regiones_v2', JSON.stringify([...next]))
       return next
     })
   }
