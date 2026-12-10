@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
+
+export const maxDuration = 60
 import {
   MP_AUTH_URL, MP_SEARCH_URL, MP_OC_URL, MP_API_URL,
   type ItemSync,
@@ -103,8 +105,11 @@ async function fetchPorCodigo(codigo: string, ticket: string, regiones?: string[
                   date_from: dfrom, date_to: dto,
                   order_by: 'recent', region, page_number: String(page),
                 })
+                const fetchSignal = signal
+                  ? AbortSignal.any([signal, AbortSignal.timeout(8000)])
+                  : AbortSignal.timeout(8000)
                 const res = await fetch(`${MP_SEARCH_URL}?${params}`, {
-                  headers, next: { revalidate: 0 }, signal,
+                  headers, next: { revalidate: 0 }, signal: fetchSignal,
                 })
                 const json = await res.json()
                 const resultados: Record<string, unknown>[] = json.payload?.resultados ?? []
@@ -286,13 +291,9 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ cot: { ok: cotOk, msg: cotMsg }, le: { ok: leOk, msg: leMsg } })
     }
 
-    // Búsqueda por código único — retorna solo ese resultado
+    // Búsqueda por código único — retorna solo ese resultado (busca en todas las regiones)
     if (codigoBuscar) {
-      const regionesCodigoParam = url.searchParams.get('regiones')
-      const regionesCodigo = regionesCodigoParam
-        ? regionesCodigoParam.split(',').filter(Boolean)
-        : REGIONES_DEFAULT
-      const item = await fetchPorCodigo(codigoBuscar, ticket, regionesCodigo)
+      const item = await fetchPorCodigo(codigoBuscar, ticket)
       if (!item) return NextResponse.json({ error: 'No encontrada en Mercado Público' }, { status: 404 })
       // Verificar si ya existe
       const { data: existe } = await supabase.from('licitaciones').select('id')

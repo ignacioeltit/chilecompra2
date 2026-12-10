@@ -55,11 +55,10 @@ export default function SincronizarPage() {
   const router = useRouter()
   const { perfil } = useUser()
 
-  const hoy       = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Santiago' })
-  const hace7dias = new Date(Date.now() - 7 * 86400000).toLocaleDateString('en-CA', { timeZone: 'America/Santiago' })
+  const hoy        = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Santiago' })
+  const hace30dias = new Date(Date.now() - 30 * 86400000).toLocaleDateString('en-CA', { timeZone: 'America/Santiago' })
 
-  // 7 días por defecto — el buscador de MP indexa con ~12-24h de delay y los rangos cortos suelen devolver vacío
-  const [dateFrom, setDateFrom] = useState(hace7dias)
+  const [dateFrom, setDateFrom] = useState(hace30dias)
   const [dateTo, setDateTo] = useState(hoy)
   const [codigoBuscar, setCodigoBuscar] = useState('')
   const [buscandoCodigo, setBuscandoCodigo] = useState(false)
@@ -67,10 +66,11 @@ export default function SincronizarPage() {
   const [errorCodigo, setErrorCodigo] = useState<string | null>(null)
   const [importadoCodigo, setImportadoCodigo] = useState(false)
 
+  const TODAS_LAS_REGIONES = new Set(REGIONES_MP.map(r => r.codigo))
   const [regionesSeleccionadas, setRegionesSeleccionadas] = useState<Set<string>>(() => {
-    if (typeof window === 'undefined') return new Set(['16'])
+    if (typeof window === 'undefined') return TODAS_LAS_REGIONES
     const saved = localStorage.getItem('sync_regiones')
-    return saved ? new Set(JSON.parse(saved)) : new Set(['16'])
+    return saved ? new Set(JSON.parse(saved)) : TODAS_LAS_REGIONES
   })
   const [incluirAnteriores, setIncluirAnteriores] = useState(false)
   const [buscando, setBuscando] = useState(false)
@@ -154,8 +154,7 @@ export default function SincronizarPage() {
     setResultadoCodigo(null)
     setImportadoCodigo(false)
     try {
-      const regionesParam = [...regionesSeleccionadas].join(',') || '16'
-      const res = await fetch(`/api/sync?codigo=${encodeURIComponent(codigo)}&regiones=${regionesParam}`)
+      const res = await fetch(`/api/sync?codigo=${encodeURIComponent(codigo)}`)
       const json = await res.json()
       if (!res.ok) { setErrorCodigo(json.error ?? 'No encontrada'); return }
       setResultadoCodigo(json)
