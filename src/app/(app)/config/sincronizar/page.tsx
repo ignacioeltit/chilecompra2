@@ -55,11 +55,11 @@ export default function SincronizarPage() {
   const router = useRouter()
   const { perfil } = useUser()
 
-  const hoy  = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Santiago' })
-  const ayer = new Date(Date.now() - 86400000).toLocaleDateString('en-CA', { timeZone: 'America/Santiago' })
+  const hoy       = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Santiago' })
+  const hace7dias = new Date(Date.now() - 7 * 86400000).toLocaleDateString('en-CA', { timeZone: 'America/Santiago' })
 
-  // El buscador de MP indexa con ~12-24h de delay → usar ayer como dateFrom por defecto
-  const [dateFrom, setDateFrom] = useState(ayer)
+  // 7 días por defecto — el buscador de MP indexa con ~12-24h de delay y los rangos cortos suelen devolver vacío
+  const [dateFrom, setDateFrom] = useState(hace7dias)
   const [dateTo, setDateTo] = useState(hoy)
   const [codigoBuscar, setCodigoBuscar] = useState('')
   const [buscandoCodigo, setBuscandoCodigo] = useState(false)
@@ -154,7 +154,8 @@ export default function SincronizarPage() {
     setResultadoCodigo(null)
     setImportadoCodigo(false)
     try {
-      const res = await fetch(`/api/sync?codigo=${encodeURIComponent(codigo)}`)
+      const regionesParam = [...regionesSeleccionadas].join(',') || '16'
+      const res = await fetch(`/api/sync?codigo=${encodeURIComponent(codigo)}&regiones=${regionesParam}`)
       const json = await res.json()
       if (!res.ok) { setErrorCodigo(json.error ?? 'No encontrada'); return }
       setResultadoCodigo(json)

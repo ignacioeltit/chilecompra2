@@ -19,7 +19,7 @@ const REGIONES_DEFAULT = ['16'] // Ñuble
 const TODAS_REGIONES = ['15','1','2','3','4','5','13','6','7','16','8','9','14','10','11','12']
 
 // ── Buscar por código específico ─────────────────────────────
-async function fetchPorCodigo(codigo: string, ticket: string): Promise<ItemSync | null> {
+async function fetchPorCodigo(codigo: string, ticket: string, regiones?: string[]): Promise<ItemSync | null> {
   const tipo = tipoDesdeCodigoExterno(codigo)
 
   if (tipo === 'COT') {
@@ -91,7 +91,8 @@ async function fetchPorCodigo(codigo: string, ticket: string): Promise<ItemSync 
           const onAbort = () => resolve(null)
           signal?.addEventListener('abort', onAbort, { once: true })
 
-          let pending = TODAS_REGIONES.length
+          const regionesToSearch = regiones ?? TODAS_REGIONES
+          let pending = regionesToSearch.length
           let found = false
 
           const searchRegion = async (region: string): Promise<void> => {
@@ -135,7 +136,7 @@ async function fetchPorCodigo(codigo: string, ticket: string): Promise<ItemSync 
             }
           }
 
-          TODAS_REGIONES.forEach(r => { void searchRegion(r) })
+          regionesToSearch.forEach(r => { void searchRegion(r) })
         })
       }
 
@@ -287,7 +288,11 @@ export async function GET(req: NextRequest) {
 
     // Búsqueda por código único — retorna solo ese resultado
     if (codigoBuscar) {
-      const item = await fetchPorCodigo(codigoBuscar, ticket)
+      const regionesCodigoParam = url.searchParams.get('regiones')
+      const regionesCodigo = regionesCodigoParam
+        ? regionesCodigoParam.split(',').filter(Boolean)
+        : REGIONES_DEFAULT
+      const item = await fetchPorCodigo(codigoBuscar, ticket, regionesCodigo)
       if (!item) return NextResponse.json({ error: 'No encontrada en Mercado Público' }, { status: 404 })
       // Verificar si ya existe
       const { data: existe } = await supabase.from('licitaciones').select('id')
