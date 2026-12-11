@@ -67,11 +67,11 @@ export default function SincronizarPage() {
   const [importadoCodigo, setImportadoCodigo] = useState(false)
 
   const TODAS_LAS_REGIONES = new Set(REGIONES_MP.map(r => r.codigo))
+  const REGION_DEFAULT = new Set(['16']) // Ñuble por defecto
   const [regionesSeleccionadas, setRegionesSeleccionadas] = useState<Set<string>>(() => {
-    if (typeof window === 'undefined') return TODAS_LAS_REGIONES
-    // v2: clave nueva para que usuarios con solo '16' guardado empiecen con todas las regiones
+    if (typeof window === 'undefined') return REGION_DEFAULT
     const saved = localStorage.getItem('sync_regiones_v2')
-    return saved ? new Set(JSON.parse(saved)) : TODAS_LAS_REGIONES
+    return saved ? new Set(JSON.parse(saved)) : REGION_DEFAULT
   })
   const [incluirAnteriores, setIncluirAnteriores] = useState(false)
   const [buscando, setBuscando] = useState(false)
@@ -112,6 +112,7 @@ export default function SincronizarPage() {
     try {
       const params = new URLSearchParams({ date_from: from, date_to: to })
       if (conAnteriores) params.set('incluir_anteriores', 'true')
+      params.set('regiones', [...regionesSeleccionadas].join(','))
       const res = await fetch(`/api/sync?${params}`)
       const json = await res.json()
       if (!res.ok) { setError(json.error ?? 'Error al buscar'); return }
