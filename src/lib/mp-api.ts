@@ -56,6 +56,8 @@ export function tipoDesdeCodigoExterno(codigo: string): ItemSync['tipo'] {
   if (t === 'LP') return 'LP'
   if (t === 'LR') return 'LR'
   if (t === 'LC') return 'LC'
+  if (t === 'COT') return 'COT'
+  if (t.startsWith('L')) return 'LP'  // L2, L3, L4, etc.
   return 'COT'
 }
 
@@ -109,7 +111,7 @@ export async function fetchCOT(
       fecha_cierre:      parseFechaMP(r.fecha_cierre as string),
       organismo:         String(r.organismo ?? ''),
       monto:             typeof r.monto_disponible_CLP === 'number' ? r.monto_disponible_CLP : null,
-      tipo:              'COT' as const,
+      tipo:              tipoDesdeCodigoExterno(String(r.codigo ?? '')),
       region,
     }))
   }
